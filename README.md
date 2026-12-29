@@ -11,7 +11,7 @@
 [![Platform](https://img.shields.io/badge/platform-macOS%2013%2B-111111?logo=apple)](https://www.apple.com/macos/)
 [![Swift](https://img.shields.io/badge/Swift-5.9-F05138?logo=swift&logoColor=white)](https://swift.org)
 [![License](https://img.shields.io/badge/license-MIT-5B5BD6)](LICENSE)
-[![Release](https://img.shields.io/badge/release-v1.0.0-7C5CFF)](dist/AuraDesk-1.0.0-macOS-arm64.dmg)
+[![Release](https://img.shields.io/badge/release-v1.0.1-7C5CFF)](dist/AuraDesk-1.0.1-macOS-arm64.dmg)
 
 </div>
 
@@ -30,7 +30,7 @@ AuraDesk 参考 Windows 项目 [sunnyboy5/Dasktop](https://github.com/sunnyboy5/
 - **外观自定义**：收纳盒与设置窗口可分别设置浅色 / 深色 / 跟随系统；可调背景透明度、圆角、图标大小、文字大小、横向 / 纵向间距、文件名宽度；可隐藏文件名标签，可选完整名称或隐藏扩展名。
 - **盒子级选项**：标题在上 / 在下、锁定布局（禁止拖动与缩放）、闲置可见度（100% / 80% / 60% / 40% / 20% / 完全透明）、自动收起（空闲时收成标题条，鼠标悬停展开）。
 - **尺寸统一与一键对齐**：右键菜单提供「统一尺寸为 300×300」「以本盒尺寸统一其他盒」「对齐排列所有收纳盒」；拖动右下角缩放时，宽或高接近其他收纳盒会自动吸附到相同尺寸，方便把多个盒子调成统一大小并排齐。
-- **桌面集成**：一键隐藏系统桌面图标（退出时自动恢复）、开机自启（SMAppService）、菜单栏常驻入口、首次启动设置引导。
+- **桌面集成**：一键隐藏系统桌面图标（隐藏期间保留桌面左键激活访达与右键快捷菜单，退出时自动恢复）、开机自启（SMAppService）、菜单栏常驻入口、首次启动设置引导。
 - **原生体验**：双击用默认应用打开项目；右键快捷菜单；「在访达中显示」；从访达拖入时显示插入线并支持拖动自动滚动；桌面文件变化自动刷新图标并清理失效引用。
 - **隐私优先**：不联网、不上传任何数据；所有布局与设置仅保存在本机 `~/Library/Application Support/AuraDesk/state.json`。
 
@@ -56,9 +56,9 @@ DMG 安装窗口：打开后将 AuraDesk 拖入「应用程序」即可。
 
 ### 安装包（Apple Silicon，macOS 13 及以上）
 
-**[下载 AuraDesk-1.0.0-macOS-arm64.dmg](dist/AuraDesk-1.0.0-macOS-arm64.dmg)**（约 2.5 MB）
+**[下载 AuraDesk-1.0.1-macOS-arm64.dmg](dist/AuraDesk-1.0.1-macOS-arm64.dmg)**（约 2.5 MB）
 
-1. 双击打开 `AuraDesk-1.0.0-macOS-arm64.dmg`。
+1. 双击打开 `AuraDesk-1.0.1-macOS-arm64.dmg`。
 2. 在安装窗口里把 **AuraDesk** 拖到「应用程序」文件夹。
 3. 在「应用程序」中双击打开 AuraDesk。它是菜单栏应用，不会出现在 Dock；启动后菜单栏会出现一个小盒子图标，首次启动会自动创建「我的收纳盒」并打开设置引导。
 4. 首次把桌面文件拖进收纳盒或点击「自动整理桌面」时，macOS 会请求访问「桌面文件夹」，请选择允许。如果之前拒绝过，请到 **系统设置 → 隐私与安全性 → 文件与文件夹** 打开 AuraDesk 的开关。
@@ -80,7 +80,7 @@ DMG 安装窗口：打开后将 AuraDesk 拖入「应用程序」即可。
 cd AuraDesk
 swift test                 # 23 项核心逻辑单元测试
 ./scripts/build_app.sh     # 构建 release 并组装、ad-hoc 签名 dist/AuraDesk.app
-./scripts/build_dmg.sh     # 生成带安装窗口布局的 dist/AuraDesk-1.0.0-macOS-arm64.dmg
+./scripts/build_dmg.sh     # 生成带安装窗口布局的 dist/AuraDesk-1.0.1-macOS-arm64.dmg
 open dist/AuraDesk.app
 ```
 
@@ -177,7 +177,7 @@ open dist/AuraDesk.app
 
 ### 隐藏系统桌面图标
 
-开启后 AuraDesk 会通过 Finder 的 `CreateDesktop` 偏好隐藏系统桌面图标（Finder 会重启一次，属正常现象），此时桌面只显示 AuraDesk 的收纳盒。退出 AuraDesk 时会自动恢复系统桌面图标。
+开启后 AuraDesk 会通过 Finder 的 `CreateDesktop` 偏好隐藏系统桌面图标（Finder 会重启一次，属正常现象），此时桌面只显示 AuraDesk 的收纳盒。由于 Finder 隐藏图标后不再接收桌面点击，AuraDesk 会在桌面层放置一个透明交互层：左键点击桌面空白处可激活访达，右键会弹出桌面快捷菜单（新建文件夹、自动整理桌面…、打开「桌面」文件夹、显示系统桌面图标）。关闭该开关或退出 AuraDesk 时会恢复系统桌面图标并自动交还 Finder 桌面。
 
 如果应用异常退出导致桌面图标未恢复，可以：
 
@@ -237,6 +237,7 @@ AuraDesk/
 │       ├── AppActivation.swift            # 菜单栏应用的前台激活辅助
 │       ├── DesktopWatcher.swift           # kqueue 监听桌面目录变化（防抖）
 │       ├── DesktopIconsController.swift   # Finder CreateDesktop 读写
+│       ├── DesktopInteractionController.swift # 隐藏桌面图标时的桌面左/右键交互兜底
 │       ├── LoginItem.swift                # SMAppService 开机自启
 │       ├── IconProvider.swift             # 图标缓存
 │       └── DragPayload.swift              # 收纳盒内部拖拽载荷
@@ -267,7 +268,7 @@ AuraDesk/
 swift test                                  # 运行 23 项单元测试
 swift build -c release                      # 仅编译可执行文件
 ./scripts/build_app.sh                      # 生成 dist/AuraDesk.app（含签名校验）
-./scripts/build_dmg.sh                      # 生成 dist/AuraDesk-1.0.0-macOS-arm64.dmg
+./scripts/build_dmg.sh                      # 生成 dist/AuraDesk-1.0.1-macOS-arm64.dmg
 ```
 
 调试辅助环境变量（仅用于本地测试）：
@@ -286,7 +287,14 @@ swift build -c release                      # 仅编译可执行文件
 - 桌面文件被移到其他目录或被删除后，收纳盒中的对应引用会在下次桌面变化时自动清理。
 - 隐藏系统桌面图标会重启 Finder（窗口短暂消失后恢复）；退出 AuraDesk 时自动还原。
 
-## 版本亮点 · v1.0.0
+## 更新日志
+
+### v1.0.1
+
+- 修复开启「隐藏系统桌面图标」后桌面左键 / 右键失效的问题：新增桌面透明交互层，左键点击桌面空白处会激活访达，右键弹出桌面快捷菜单（新建文件夹 / 自动整理桌面… / 打开「桌面」文件夹 / 显示系统桌面图标），恢复图标后自动交还 Finder。
+- 安装包更新至 v1.0.1。
+
+### v1.0.0
 
 - 首个公开版本：桌面收纳盒、拖入归类、自动整理、引用分组。
 - 分类识别升级：新增「工程」分类，`.app` 替身 / 别名文件正确归入「应用」，扩展名未命中时用系统 UTI 兜底。

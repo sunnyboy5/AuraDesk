@@ -9,6 +9,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusBar: StatusBarController!
     private var settingsController: SettingsWindowController!
     private var desktopWatcher: DesktopWatcher?
+    private var desktopInteraction: DesktopInteractionController!
 
     private var desktopURL: URL {
         FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Desktop", isDirectory: true)
@@ -60,6 +61,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         )
         statusBar = StatusBarController(store: store, actions: statusActions)
 
+        desktopInteraction = DesktopInteractionController(actions: .init(
+            showDesktopIcons: { [weak self] in _ = self?.setHideDesktopIcons(false) },
+            autoOrganize: { [weak self] in self?.runAutoOrganize() },
+            newFolder: { [weak self] in self?.createDesktopFolder() },
+            openDesktop: { [weak self] in self?.openDesktopFolder() }
+        ))
+
         // 首次启动：创建一个收纳盒并打开设置窗口
         if store.isFirstLaunch {
             _ = store.addBox(title: "我的收纳盒")
@@ -81,6 +89,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
             _ = DesktopIconsController.writeDesktopIconsVisible(false)
             store.saveNow()
+            desktopInteraction.setActive(true)
         }
 
         let watcher = DesktopWatcher(path: desktopURL.path) { [weak self] in
@@ -92,6 +101,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationWillTerminate(_ notification: Notification) {
         desktopWatcher?.stop()
+        desktopInteraction?.setActive(false)
         store?.saveNow()
         // 退出时恢复系统桌面图标显示状态
         if let store = store,
@@ -134,6 +144,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
             store.updateSettings { $0.hideDesktopIcons = true }
             store.saveNow()
+            desktopInteraction?.setActive(true)
             return true
         } else {
             let original = store.state.desktopIconsOriginalValue ?? true
@@ -143,8 +154,31 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             store.setDesktopIconsOriginalValue(nil)
             store.updateSettings { $0.hideDesktopIcons = false }
             store.saveNow()
+            desktopInteraction?.setActive(false)
             return true
         }
+    }
+
+    // MARK: - 桌面右键菜单动作
+
+    private func createDesktopFolder() {
+        let fm = FileManager.default
+        var url = desktopURL.appendingPathComponent("未命名文件夹", isDirectory: true)
+        var index = 2
+        while fm.fileExists(atPath: url.path) {
+            url = desktopURL.appendingPathComponent("未命名文件夹 \(index)", isDirectory: true)
+            index += 1
+        }
+        do {
+            try fm.createDirectory(at: url, withIntermediateDirectories: false)
+            NSWorkspace.shared.activateFileViewerSelecting([url])
+        } catch {
+            showAlert(title: "无法新建文件夹", message: error.localizedDescription)
+        }
+    }
+
+    private func openDesktopFolder() {
+        NSWorkspace.shared.open(desktopURL)
     }
 
     // MARK: - 开机自启

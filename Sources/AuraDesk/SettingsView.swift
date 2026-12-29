@@ -92,7 +92,7 @@ struct SettingsView: View {
             Spacer()
 
             VStack(alignment: .leading, spacing: 2) {
-                Text("v1.0.0")
+                Text("v1.0.1")
                 Text("原生 Swift · AppKit")
             }
             .font(.system(size: 10))
@@ -381,7 +381,7 @@ struct SettingsView: View {
                 Text("把桌面，收进一团光里")
                     .font(.system(size: 12))
                     .foregroundStyle(.secondary)
-                Text("版本 1.0.0 · 原生 Swift / AppKit")
+                Text("版本 1.0.1 · 原生 Swift / AppKit")
                     .font(.system(size: 10.5))
                     .foregroundStyle(.tertiary)
             }

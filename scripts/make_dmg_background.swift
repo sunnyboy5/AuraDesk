@@ -82,7 +82,7 @@ let verAttrs: [NSAttributedString.Key: Any] = [
     .font: NSFont.monospacedDigitSystemFont(ofSize: 10.5, weight: .medium),
     .foregroundColor: NSColor(red: 0.42, green: 0.45, blue: 0.58, alpha: 1)
 ]
-let ver = NSAttributedString(string: "v1.0.0  ·  macOS 13+", attributes: verAttrs)
+let ver = NSAttributedString(string: "v1.0.1  ·  macOS 13+", attributes: verAttrs)
 ver.draw(at: NSPoint(x: W - ver.size().width - 40, y: H - 34))
 
 // 中央引导箭头（位于左侧 App 与右侧 Applications 之间）

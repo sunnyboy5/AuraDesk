@@ -6,7 +6,7 @@ set -euo pipefail
 cd "$(dirname "$0")/.."
 ROOT="$(pwd)"
 APP_NAME="AuraDesk"
-VERSION="1.0.0"
+VERSION="1.0.1"
 ARCH="$(uname -m)"
 APP_DIR="$ROOT/dist/$APP_NAME.app"
 DMG_PATH="$ROOT/dist/$APP_NAME-$VERSION-macOS-$ARCH.dmg"
