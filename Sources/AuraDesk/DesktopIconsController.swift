@@ -1,7 +1,11 @@
 import Foundation
 import AppKit
 
-/// 通过 Finder 的 CreateDesktop 偏好显示/隐藏系统桌面图标
+/// 旧版本 Finder CreateDesktop 偏好的迁移工具。
+///
+/// v1.0.0/v1.0.1 曾把 `CreateDesktop` 写成 false 来隐藏图标，但这会让 Finder 撤掉桌面图标窗口，
+/// 造成桌面空白处左键/右键失去原生响应。v1.0.2 起只负责在升级时把该偏好恢复为可见，
+/// 日常隐藏图标改由 `DesktopWallpaperCoverController` 的壁纸遮罩完成。
 enum DesktopIconsController {
 
     /// 当前 Finder 是否显示桌面图标（读取失败时按默认显示处理）

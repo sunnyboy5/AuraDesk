@@ -19,7 +19,7 @@
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>1.0.1</string>
+	<string>1.0.2</string>
 	<key>CFBundleVersion</key>
 	<string>1</string>
 	<key>LSApplicationCategoryType</key>
@@ -33,7 +33,7 @@
 	<key>NSHighResolutionCapable</key>
 	<true/>
 	<key>NSHumanReadableCopyright</key>
-	<string>AuraDesk 1.0.1 · 原生 macOS 桌面收纳盒</string>
+	<string>AuraDesk 1.0.2 · 原生 macOS 桌面收纳盒</string>
 	<key>NSPrincipalClass</key>
 	<string>NSApplication</string>
 </dict>

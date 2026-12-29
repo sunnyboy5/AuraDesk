@@ -9,7 +9,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     private var statusBar: StatusBarController!
     private var settingsController: SettingsWindowController!
     private var desktopWatcher: DesktopWatcher?
-    private var desktopInteraction: DesktopInteractionController!
+    private var desktopCover: DesktopWallpaperCoverController!
 
     private var desktopURL: URL {
         FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Desktop", isDirectory: true)
@@ -61,12 +61,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         )
         statusBar = StatusBarController(store: store, actions: statusActions)
 
-        desktopInteraction = DesktopInteractionController(actions: .init(
-            showDesktopIcons: { [weak self] in _ = self?.setHideDesktopIcons(false) },
-            autoOrganize: { [weak self] in self?.runAutoOrganize() },
-            newFolder: { [weak self] in self?.createDesktopFolder() },
-            openDesktop: { [weak self] in self?.openDesktopFolder() }
-        ))
+        desktopCover = DesktopWallpaperCoverController()
 
         // 首次启动：创建一个收纳盒并打开设置窗口
         if store.isFirstLaunch {
@@ -82,14 +77,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
             }
         }
 
-        // 恢复上次“隐藏桌面图标”的设置
+        // 旧版本通过 Finder 的 CreateDesktop=false 隐藏图标，会连带废掉原生桌面右键；
+        // 启动时把系统桌面恢复为可见，之后统一改由壁纸遮罩层负责“视觉隐藏”。
+        migrateLegacyDesktopIconSettingIfNeeded()
+
+        // 恢复上次“隐藏桌面图标”的设置（仅铺设壁纸遮罩，不改 Finder 配置）
         if store.state.settings.hideDesktopIcons {
-            if store.state.desktopIconsOriginalValue == nil {
-                store.setDesktopIconsOriginalValue(DesktopIconsController.currentCreateDesktopVisible())
-            }
-            _ = DesktopIconsController.writeDesktopIconsVisible(false)
-            store.saveNow()
-            desktopInteraction.setActive(true)
+            desktopCover.setActive(true)
         }
 
         let watcher = DesktopWatcher(path: desktopURL.path) { [weak self] in
@@ -101,15 +95,12 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     func applicationWillTerminate(_ notification: Notification) {
         desktopWatcher?.stop()
-        desktopInteraction?.setActive(false)
+        desktopCover?.setActive(false)
         store?.saveNow()
-        // 退出时恢复系统桌面图标显示状态
-        if let store = store,
-           store.state.settings.hideDesktopIcons,
-           let original = store.state.desktopIconsOriginalValue,
-           original {
-            _ = DesktopIconsController.writeDesktopIconsVisible(true)
-        }
+    }
+
+    func applicationDidBecomeActive(_ notification: Notification) {
+        desktopCover?.refreshWallpapers()
     }
 
     // MARK: - 设置窗口
@@ -121,64 +112,30 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
     // MARK: - 桌面图标显示
 
     private func toggleDesktopIconsFromStatusBar() {
-        let target = !store.state.settings.hideDesktopIcons
-        if !setHideDesktopIcons(target) {
-            showAlert(
-                title: target ? "无法隐藏系统桌面图标" : "无法恢复系统桌面图标",
-                message: "请确认系统允许 AuraDesk 修改 Finder 偏好设置后重试。"
-            )
+        _ = setHideDesktopIcons(!store.state.settings.hideDesktopIcons)
+    }
+
+    /// 旧版本曾把 Finder 的 CreateDesktop 改成 false，导致桌面失去左/右键响应。
+    /// 升级后只需把 Finder 桌面恢复可见，系统桌面窗口保持原生存在，再由壁纸遮罩负责视觉隐藏。
+    private func migrateLegacyDesktopIconSettingIfNeeded() {
+        guard store.state.desktopIconsOriginalValue != nil else { return }
+        if !DesktopIconsController.currentCreateDesktopVisible() {
+            _ = DesktopIconsController.writeDesktopIconsVisible(true)
         }
+        store.setDesktopIconsOriginalValue(nil)
+        store.saveNow()
     }
 
     @discardableResult
     private func setHideDesktopIcons(_ hidden: Bool) -> Bool {
         if hidden {
-            let wasNil = store.state.desktopIconsOriginalValue == nil
-            if wasNil {
-                let current = DesktopIconsController.currentCreateDesktopVisible()
-                store.setDesktopIconsOriginalValue(current)
-            }
-            guard DesktopIconsController.writeDesktopIconsVisible(false) else {
-                if wasNil { store.setDesktopIconsOriginalValue(nil) }
-                return false
-            }
-            store.updateSettings { $0.hideDesktopIcons = true }
-            store.saveNow()
-            desktopInteraction?.setActive(true)
-            return true
-        } else {
-            let original = store.state.desktopIconsOriginalValue ?? true
-            if original {
-                guard DesktopIconsController.writeDesktopIconsVisible(true) else { return false }
-            }
-            store.setDesktopIconsOriginalValue(nil)
-            store.updateSettings { $0.hideDesktopIcons = false }
-            store.saveNow()
-            desktopInteraction?.setActive(false)
-            return true
+            migrateLegacyDesktopIconSettingIfNeeded()
         }
-    }
-
-    // MARK: - 桌面右键菜单动作
-
-    private func createDesktopFolder() {
-        let fm = FileManager.default
-        var url = desktopURL.appendingPathComponent("未命名文件夹", isDirectory: true)
-        var index = 2
-        while fm.fileExists(atPath: url.path) {
-            url = desktopURL.appendingPathComponent("未命名文件夹 \(index)", isDirectory: true)
-            index += 1
-        }
-        do {
-            try fm.createDirectory(at: url, withIntermediateDirectories: false)
-            NSWorkspace.shared.activateFileViewerSelecting([url])
-        } catch {
-            showAlert(title: "无法新建文件夹", message: error.localizedDescription)
-        }
-    }
-
-    private func openDesktopFolder() {
-        NSWorkspace.shared.open(desktopURL)
+        desktopCover?.setActive(hidden)
+        store.setDesktopIconsOriginalValue(nil)
+        store.updateSettings { $0.hideDesktopIcons = hidden }
+        store.saveNow()
+        return true
     }
 
     // MARK: - 开机自启
